@@ -275,6 +275,7 @@ VM image downloads are [tool caches](#tool-caches), and the folders of VM tools 
 | `ollama-models` | every pulled Ollama model, with `ollama rm` | Ollama must be running; `ollama pull` brings a model back |
 | `old-node-versions` | Node versions from nvm, fnm, Volta, asdf or mise that nothing needs | keeps each manager's default and newest version, the `node` on your `PATH`, and versions pinned by `.nvmrc`, `.node-version` or `.tool-versions` in your projects or home folder; an exact pin keeps that version, a major-only pin the newest of that major |
 | `docker-unused` | stopped containers and images no container uses | data in a stopped container that isn't in a volume is lost |
+| `docker-volumes` | Docker volumes no container uses, named ones included | what they hold, databases included, is gone for good |
 | `ml-models` | Hugging Face and PyTorch model downloads (`~/.cache/huggingface/hub`, `~/.cache/torch`) | downloaded again the next time a model is used |
 | `xcode-archives` | Xcode archives of builds you made | you need them to symbolicate crash reports from builds you shipped |
 | `claude-desktop-vm` | Claude desktop's VM bundles, while Claude.app is installed | downloaded again if you use its agent features |
@@ -496,7 +497,7 @@ offer a GUI. For those, use one of the tools above.
   anyway, but the report says so. Moving app containers with Full Disk Access hasn't been tested.
 - System-wide leftovers outside your home folder, such as files in `/etc` or `/Library` left by an
   uninstaller, are out of scope because makleen never uses `sudo`.
-- Docker's build cache and unused images are measured only while Docker is running.
+- Docker's build cache, unused images and volumes are measured only while Docker is running.
 - Lima disk space to trim is estimated from what the VM's disk takes on the Mac minus what its file
   systems use, so the real gain can be somewhat smaller. Only running VMs are measured.
 - The Colima, minikube and Tart catalog lines, and VM folders of tools other than Lima, were checked

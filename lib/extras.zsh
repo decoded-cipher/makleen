@@ -172,6 +172,15 @@ extra_docker_unused() {
     "docker container prune -f && docker image prune -af" "stopped containers lose any data not kept in a volume"
 }
 
+extra_docker_volumes() {
+  docker_up || return
+  local line=$(docker system df --format '{{.Type}}|{{.Reclaimable}}' 2>/dev/null | grep '^Local Volumes|')
+  local kb=$(to_kb ${${line#*|}%% *})
+  (( kb >= 10240 )) || return
+  add_extra docker-volumes "Docker volumes no container uses" $kb cmd "docker volume prune -af" \
+    "what they hold is gone for good, databases included"
+}
+
 collect_extras() {
   progress "Measuring optional extras…"
   (( $#PROJECT_ROOTS )) || detect_project_roots
@@ -183,4 +192,5 @@ collect_extras() {
   extra_ollama_models
   extra_old_node
   extra_docker_unused
+  extra_docker_volumes
 }

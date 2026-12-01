@@ -22,6 +22,7 @@ PROTECT=(
 #   ollama-models      every pulled Ollama model
 #   old-node-versions  Node versions from nvm, fnm, Volta, asdf or mise that nothing pins
 #   docker-unused      stopped containers + images no container uses
+#   docker-volumes     Docker volumes no container uses
 #   ml-models          Hugging Face and PyTorch model downloads
 #   xcode-archives     Xcode archives of builds you made
 EXTRAS=()
