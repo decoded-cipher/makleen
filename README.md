@@ -229,9 +229,11 @@ A project is idle when the newest of these is older than `INACTIVE_DAYS` (60 by 
 - its last commit
 - the last change to git's HEAD, which moves on commit, checkout, pull and rebase
 - the build folder's own modification time, which moves on install or build
+- the newest change to any file in the project, committed or not, outside `.git` and build folders
 - for folders without git history, the newest file within three levels
 
-Each idle project is one line in the checklist, covering all of its build folders.
+Each idle project is one line in the checklist, covering all of its build folders. It can't be selected
+while a process works inside it, such as an editor, a terminal or a dev server.
 
 **Projects in use** keep their build folders, except what is stale:
 
@@ -283,9 +285,9 @@ What makleen never does:
   Desktop, Documents and Downloads are only searched for projects if you add them to `PROJECT_ROOTS`.
 - **Delete without asking.** Nothing happens until you confirm the plan, unless you pass `--yes`.
 - **Clean anything in use.** Items that belong to a running app, such as a browser, an editor, the iOS
-  Simulator or an Android emulator, can't be selected. Neither can worktrees and temp folders a process
-  or a live Claude Code session works in, or builds cargo or terraform works on. makleen checks again
-  right before cleaning each item.
+  Simulator or an Android emulator, can't be selected. Neither can idle projects, worktrees and temp
+  folders a process or a live Claude Code session works in, or builds cargo or terraform works on.
+  makleen checks again right before cleaning each item.
 
 What cleaning costs:
 

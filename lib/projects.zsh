@@ -58,13 +58,17 @@ project_root() {  # nearest ancestor with .git, else the artifact's parent
 
 typeset -A PROJ_ACTIVE
 last_activity() {  # project -> epoch of the latest sign of use
-  local proj=$1 t=0 x gitdir
+  local proj=$1 t=0 x gitdir f
   [[ -n ${PROJ_ACTIVE[$proj]} ]] && { REPLY=${PROJ_ACTIVE[$proj]}; return }
   if [[ -e $proj/.git ]]; then
     x=$(git -C $proj log -1 --format=%ct 2>/dev/null); (( x > t )) && t=$x
     gitdir=$(git -C $proj rev-parse --absolute-git-dir 2>/dev/null)
     # HEAD's reflog moves on commit, checkout, pull and rebase, not on the IDE's background git status
     [[ -f $gitdir/logs/HEAD ]] && { x=$(zstat +mtime $gitdir/logs/HEAD); (( x > t )) && t=$x }
+    if (( EPOCHSECONDS - t >= INACTIVE_DAYS * 86400 )); then  # edits not committed yet
+      f=$(find $proj \( -name .git -o $FIND_NAMES \) -prune -o -type f ! -name .DS_Store -mtime -$INACTIVE_DAYS -print -quit 2>/dev/null)
+      [[ -n $f ]] && { x=$(zstat +mtime $f); (( x > t )) && t=$x }
+    fi
   fi
   if (( t == 0 )); then  # no git history: newest file near the top of the project
     x=$(find $proj -maxdepth 3 \( -name .git -o $FIND_NAMES \) -prune -o -type f ! -name .DS_Store -print0 2>/dev/null |
@@ -132,7 +136,7 @@ collect_projects() {
     label=${proj#${p_root[$proj]}/}
     [[ $label == $proj ]] && label=${proj:t}
     add_item projects $label ${p_kb[$proj]} rm "${p_paths[$proj]%$'\n'}" \
-      "idle ${p_age[$proj]}d · restore: ${p_hints[$proj]%, } · ${p_kinds[$proj]%, }"
+      "idle ${p_age[$proj]}d · restore: ${p_hints[$proj]%, } · ${p_kinds[$proj]%, }" "" @busy:$proj
   done
   for proj in ${(k)a_dirs}; do
     progress "Looking for stale builds in ${proj/#$HOME/$TILDE}…"
