@@ -227,6 +227,8 @@ A folder counts as a build artifact only when the file that produces it sits nex
 | `.dart_tool` | `pubspec.yaml` | `flutter pub get` |
 | `.terraform` | a `.tf` file | `terraform init` |
 
+A folder named like one that isn't, such as a source folder called `env`, is searched like any other folder.
+
 A folder containing any file tracked by git is never touched, whatever its name. In `.terraform`, only the
 downloaded providers and modules are deleted: its backend settings and the selected workspace stay.
 

@@ -25,6 +25,15 @@ is_artifact() {
   esac
 }
 
+# Build folders under a folder, NUL-separated; a folder only named like one is searched like any other.
+build_candidates() {  # dir [find options]
+  local d
+  find "$@" \( -name .git -o -path $HOME/Library \) -prune -o -type d \( $FIND_NAMES \) -prune -print0 2>/dev/null |
+  while IFS= read -r -d '' d; do
+    if is_artifact $d; then print -rN -- $d; else build_candidates $d -mindepth 1; fi
+  done
+}
+
 restore_hint() {  # artifact project
   local d=$1 p=${1:h} proj=$2 dir
   case ${d:t} in
@@ -102,7 +111,7 @@ collect_projects() {
   for root in $PROJECT_ROOTS; do
     [[ -d $root ]] || continue
     progress "Scanning projects in ${root/#$HOME/$TILDE}…"
-    find $root \( -name .git -o -path $HOME/Library \) -prune -o -type d \( $FIND_NAMES \) -prune -print0 2>/dev/null |
+    build_candidates $root |
     while IFS= read -r -d '' d; do
       is_artifact $d && ! untouchable $d && ! inside $d $AGENT_WT || continue
       project_root $d; proj=$REPLY
@@ -230,9 +239,9 @@ clean_rust_stale() {  # target dir...
 build_folders() {  # dir -> reply: build folders inside it that git doesn't track
   local d
   reply=()
-  find $1 -name .git -prune -o -type d \( $FIND_NAMES \) -prune -print0 2>/dev/null |
+  build_candidates $1 |
   while IFS= read -r -d '' d; do
-    is_artifact $d && ! untouchable $d || continue
+    untouchable $d && continue
     [[ -n $(git -C $1 ls-files -- ${d#$1/} 2>/dev/null | head -n1) ]] && continue
     reply+=($d)
   done
