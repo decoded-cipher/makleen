@@ -28,6 +28,7 @@ TILDE="~"  # replacement text for showing $HOME as ~
 #   kind:  rm (delete paths) | quarantine (move paths) | cmd (run shell code)
 #   flag:  "" (selected by default) | review (owner unconfirmed) | optional (extra not in EXTRAS)
 #   guard: process pattern; the item can't be selected while a matching process runs
+#          @fda: needs Full Disk Access · @busy:DIR: a process or live agent works in DIR
 #   id:    category/label-slug
 typeset -a I_CAT I_LABEL I_KB I_KIND I_TARGET I_NOTE I_FLAG I_GUARD I_SIZE I_ID
 typeset -a PICK LOCK ROWS SKIPPED UNUSED_APPS
@@ -88,6 +89,50 @@ disk_bar() {  # width -> REPLY
   local used=$df[1] free=$df[2] fill e=
   fill=$(( used * $1 / (used + free) ))
   REPLY="${(l:fill::█:)e}${(l:$1 - fill::░:)e}  $(human $used) used · $(human $free) free"
+}
+
+# ---- what is in use: working folders of processes and of live Claude Code sessions ----
+typeset -a BUSY_CWDS BUSY_NAMES LIVE_CWDS
+BUSY_READ=
+read_busy() {
+  local line c f s t
+  BUSY_CWDS=() BUSY_NAMES=() LIVE_CWDS=()
+  for line in ${(f)"$(lsof -nPw -d cwd -Fcn 2>/dev/null)"}; do
+    case $line in
+      c*)  c=${line#c} ;;
+      n/*) BUSY_NAMES+=($c) BUSY_CWDS+=(${line#n}) ;;
+    esac
+  done
+  for f in $HOME/.claude/sessions/*.json; do
+    s=$(<$f)
+    [[ $s =~ '"pid": *([0-9]+)' ]] && kill -0 $match[1] 2>/dev/null || continue
+    [[ $s =~ '"sessionId": *"([^"]+)"' ]] || continue
+    for t in $HOME/.claude/projects/*/$match[1].jsonl $HOME/.claude/projects/*/$match[1]/subagents/*.jsonl(.m-2); do
+      LIVE_CWDS+=(${${(f)"$(tail -c 1048576 $t | grep -o '"cwd":"[^"]*"' | sort -u)"}#\"cwd\":})
+    done
+  done
+  LIVE_CWDS=(${(u)${LIVE_CWDS//\"/}})
+  BUSY_READ=1
+}
+
+busy_in() {  # dir [command pattern] -> REPLY what works in it
+  [[ -n $BUSY_READ ]] || read_busy
+  local d=${1%/} i
+  for (( i = 1; i <= $#BUSY_CWDS; i++ )); do
+    [[ $BUSY_CWDS[i] == $d || $BUSY_CWDS[i] == $d/* ]] || continue
+    [[ -z $2 || $BUSY_NAMES[i] == ${~2} ]] || continue
+    REPLY=$BUSY_NAMES[i]; return 0
+  done
+  [[ -n $2 ]] && return 1
+  for i in $LIVE_CWDS; do [[ $i == $d || $i == $d/* ]] && { REPLY="Claude Code"; return 0 }; done
+  return 1
+}
+
+guard_busy() {  # guard -> REPLY what uses it
+  case $1 in
+    @busy:*)  busy_in ${1#@busy:} ;;
+    *)        return 1 ;;
+  esac
 }
 
 DOCKER_STATE=

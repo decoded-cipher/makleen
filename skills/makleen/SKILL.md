@@ -43,6 +43,8 @@ keys in a checklist or a prompt you can't answer.
 - Always pass `--id` with `--yes`. Without it, `--yes` cleans makleen's whole default selection.
 - Never add IDs the user didn't approve, and never run `--yes` on a plan the user hasn't seen.
 - A `locked` item can't be cleaned. If it says `in use`, ask the user to quit that app, then scan again.
+  `in use by <process>` means a process, a Claude Code session (possibly you) or a build works in it:
+  say what, and never stop it yourself.
 - `makleen purge` deletes quarantined leftovers for good. Run it only when the user asks, and show
   `makleen quarantine` first.
 - Cleaning writes outside the project folder. If your sandbox blocks it, ask the user for the permission
@@ -71,7 +73,7 @@ keys in a checklist or a prompt you can't answer.
 
 - `action`: `quarantine` (moved, restorable), `delete` (the `paths` are deleted) or `command` (runs `command`).
 - `flag`: `null`, `check-first` (owner unclear) or `optional` (a large optional item).
-- `locked`: why it can't be cleaned now (`in use`, `needs Full Disk Access`), or `null`.
+- `locked`: why it can't be cleaned now (`in use`, `in use by <process>`, `needs Full Disk Access`), or `null`.
 - `unused_apps` is report only: makleen doesn't uninstall apps. Suggest the user removes them.
 - `kept_active_kb`: build folders left alone because their project was used recently.
 - With `full_disk_access: false`, Mail, Messages, Photos, Safari and the Trash weren't measured, and

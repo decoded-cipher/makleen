@@ -21,9 +21,14 @@ execute_item() {  # index position count
   local i=$1 t head out rc good=0 bad=0 result
   local -a details
   head=$(printf "  ${DIM}[%${#3}d/%d]${RESET}" $2 $3)
-  if [[ -n $I_GUARD[i] ]] && running $I_GUARD[i]; then
+  case $I_GUARD[i] in
+    ''|@fda) REPLY= ;;
+    @*)      guard_busy $I_GUARD[i] || REPLY= ;;
+    *)       running $I_GUARD[i] && REPLY=$I_GUARD[i] || REPLY= ;;
+  esac
+  if [[ -n $REPLY ]]; then
     say "$head ${DIM}–  skipped, in use: $I_LABEL[i]${RESET}"
-    log_entry skipped $I_KB[i] "[$I_CAT[i]] $I_LABEL[i]" "in use: $I_GUARD[i] is running"
+    log_entry skipped $I_KB[i] "[$I_CAT[i]] $I_LABEL[i]" "in use: $REPLY is running"
     return
   fi
   [[ -t 1 ]] && print -n "$head ${DIM}…  $I_SIZE[i]  $I_LABEL[i]${RESET}"
@@ -103,7 +108,7 @@ do_clean() {
   log "cleaning $(human $total) in ${#sel} item(s)"
   log ""
   local before=$(free_kb) k=0
-  BATCH=
+  BATCH= BUSY_READ=
   say ""
   for i in $sel; do execute_item $i $(( ++k )) $#sel; done
   local after=$(free_kb)

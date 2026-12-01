@@ -131,3 +131,14 @@ collect_projects() {
       "idle ${p_age[$proj]}d · restore: ${p_hints[$proj]%, } · ${p_kinds[$proj]%, }"
   done
 }
+
+build_folders() {  # dir -> reply: build folders inside it that git doesn't track
+  local d
+  reply=()
+  find $1 -name .git -prune -o -type d \( $FIND_NAMES \) -prune -print0 2>/dev/null |
+  while IFS= read -r -d '' d; do
+    is_artifact $d && ! untouchable $d || continue
+    [[ -n $(git -C $1 ls-files -- ${d#$1/} 2>/dev/null | head -n1) ]] && continue
+    reply+=($d)
+  done
+}

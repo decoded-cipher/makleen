@@ -49,9 +49,12 @@ init_selection() {
   local i id cat needle=${(L)ONLY} procs=$(ps -axo command=)
   for (( i = 1; i <= $#I_CAT; i++ )); do
     PICK[i]=0 LOCK[i]=
-    if [[ $I_GUARD[i] == @fda ]]; then  # a condition, not a process name
-      has_fda || { LOCK[i]="needs Full Disk Access"; continue }
-    elif [[ -n $I_GUARD[i] && $procs == *"$I_GUARD[i]"* ]]; then LOCK[i]="in use"; continue; fi
+    case $I_GUARD[i] in
+      '') ;;
+      @fda) has_fda || { LOCK[i]="needs Full Disk Access"; continue } ;;
+      @*)   guard_busy $I_GUARD[i] && { LOCK[i]="in use by $REPLY"; continue } ;;
+      *)    [[ $procs == *"$I_GUARD[i]"* ]] && { LOCK[i]="in use"; continue } ;;
+    esac
     if [[ -n $ONLY ]] || (( $#IDS )); then
       (( ! $#IDS || ${IDS[(Ie)$I_ID[i]]} )) || continue
       [[ -z $ONLY || ${(L)I_LABEL[i]} == *$needle* || ${(L)I_TARGET[i]} == *$needle* ]] && PICK[i]=1

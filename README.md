@@ -105,7 +105,7 @@ Findings are grouped into five sections. Each section is cleaned differently.
 |---|---|---|
 | Leftovers from uninstalled apps | moves them to the [quarantine](#quarantine), so you can restore them | items whose app is confirmed gone |
 | Tool caches | deletes them; they rebuild on their own | all |
-| AI agent leftovers | deletes them; worktrees are removed with git and keep their branch | all |
+| AI agent leftovers | deletes them; worktrees are removed with git and keep their branch | all except worktrees outside the agents' folders or holding ignored files, and temp folders with unsaved git work |
 | Build folders in idle projects | deletes them; reinstall or rebuild to get them back | all |
 | Optional extras | deletes them | only the ones listed in `EXTRAS` |
 
@@ -181,14 +181,22 @@ transcripts, sessions, memories, rewind checkpoints, plugins and settings are ne
 
 | Item | What it is | Listed when |
 |---|---|---|
-| Agent worktrees | git worktrees in `.claude/worktrees/` inside a repo, `~/.codex/worktrees`, `~/.cursor/worktrees` or `~/conductor/workspaces` | nothing is uncommitted or untracked, HEAD is on a branch or already contained in one, and git hasn't touched it for `AGENT_IDLE_DAYS` (3 by default) |
+| Agent worktrees | git worktrees in `.claude/worktrees/` inside a repo, a Claude Code temp folder, `~/.codex/worktrees`, `~/.cursor/worktrees` or `~/conductor/workspaces` | nothing is uncommitted or untracked, HEAD is on a branch or already contained in one, and git hasn't touched it for `AGENT_IDLE_DAYS` (3 by default) |
+| Other worktrees | the same, anywhere else, such as `.worktrees/` or a loop runner's folder | the same; they start unticked as **check first**, since you may have made them |
+| Worktrees holding ignored files | any of the above with git-ignored files other than build output, such as `.env`, a database or Terraform state | the same; they start unticked as **check first**, since `git worktree remove` deletes ignored files and the note names them |
+| Build folders in agent worktrees | `node_modules`, `target` and the other [build folders](#build-folders-in-idle-projects) of an idle agent worktree that holds uncommitted work | the worktree is idle; the work itself stays |
 | Stale git worktree entries | records in a repo's `.git/worktrees` whose folder is already gone | every missing worktree of that repo was in an agent or temp folder, so one on a drive that isn't plugged in keeps its record |
-| Claude Code temp files of ended sessions | scratchpads, task output and pasted images in `/private/tmp/claude-<uid>` | Claude Code's list of open sessions doesn't include it, and it has been idle for `AGENT_IDLE_DAYS` |
+| Claude Code temp files of ended sessions | scratchpads, task output and pasted images in `/private/tmp/claude-<uid>` | Claude Code's list of open sessions doesn't include it, and it has been idle for `AGENT_IDLE_DAYS`; when a repo or worktree in it has uncommitted changes or unpushed commits, it starts unticked as **check first** |
 | Unfinished plugin downloads | `~/.codex/.tmp/plugins-clone-*` and `~/.claude/plugins/cache/temp_git_*`, left by interrupted plugin updates | idle for `AGENT_IDLE_DAYS` |
 
+**In use means locked.** A worktree or temp folder can't be selected while any process works inside it
+(a shell, an editor, a dev server, an agent), or while a running Claude Code session or one of its
+subagents last worked there, as its transcript records. makleen checks again right before cleaning
+and skips anything that came into use since the scan.
+
 Worktrees are removed with `git worktree remove`, which keeps the branch and refuses if the worktree picked
-up changes since the scan. Idle worktrees with uncommitted work, or commits on no branch, are kept and
-counted in a note. Worktrees are looked for in the repos under `PROJECT_ROOTS` and in the agents' own
+up changes since the scan. Idle agent worktrees with uncommitted work, or commits on no branch, are kept
+and counted in a note. Worktrees are looked for in the repos under `PROJECT_ROOTS` and in the agents' own
 folders, and build folders inside a listed worktree aren't listed again under projects. A `NEVER_TOUCH`
 pattern such as `'*claude*'` hides Claude Code's items.
 
@@ -263,7 +271,8 @@ What makleen never does:
   Desktop, Documents and Downloads are only searched for projects if you add them to `PROJECT_ROOTS`.
 - **Delete without asking.** Nothing happens until you confirm the plan, unless you pass `--yes`.
 - **Clean anything in use.** Items that belong to a running app, such as a browser, an editor, the iOS
-  Simulator or an Android emulator, can't be selected.
+  Simulator or an Android emulator, can't be selected. Neither can worktrees and temp folders a process
+  or a live Claude Code session works in. makleen checks again right before cleaning each item.
 
 What cleaning costs:
 
@@ -291,7 +300,7 @@ Run `makleen --dry-run` first to see exactly what would happen.
 |---|---|
 | `[x]` `[ ]` | selected, not selected |
 | `[~]` | part of the section is selected |
-| `[-]` | can't be selected: its app is running |
+| `[-]` | can't be selected: its app is running, or something works in it |
 | `check first` | the owner of this leftover is unclear |
 | `optional` | an extra that isn't listed in `EXTRAS` |
 
@@ -404,7 +413,7 @@ zsh.
 | `EXTRAS` | none | extras that start ticked, by ID |
 | `LEFTOVER_IGNORE` | none | globs of `~/Library` entry names never reported as leftovers |
 | `NEVER_TOUCH` | none | globs of paths never reported, moved or deleted, along with everything inside them; a pattern matches anywhere in the path |
-| `AGENT_IDLE_DAYS` | `3` | days untouched before agent worktrees, temp folders and plugin downloads are listed |
+| `AGENT_IDLE_DAYS` | `3` | days untouched before worktrees, agent temp folders and plugin downloads are listed |
 | `UNUSED_APP_DAYS` | `90` | days without opening before an app is listed in the report |
 | `QUARANTINE_DAYS` | `14` | age at which `makleen purge` deletes a batch |
 | `LOG_DIR` | `logs/` in a clone, else `~/.makleen/logs` | where run logs go |
@@ -465,7 +474,7 @@ offer a GUI. For those, use one of the tools above.
 | `makleen` | usage text, settings, config loading and the command dispatcher |
 | `skills/makleen/SKILL.md` | the Agent Skill for Claude Code, Codex and other agents |
 | `catalog.zsh` | the caches and simple extras makleen knows, one line each |
-| `lib/common.zsh` | the item table, sizes, logging, catalog loading, and the safety checks (`NEVER_TOUCH`, `safe_path`) |
+| `lib/common.zsh` | the item table, sizes, logging, catalog loading, and the safety checks (`NEVER_TOUCH`, `safe_path`, what is in use) |
 | `lib/leftovers.zsh` | detecting data of uninstalled apps |
 | `lib/caches.zsh` | the `cache` and `editor` catalog entries, and caches that need more than a path: JetBrains, installed apps, Homebrew, Docker |
 | `lib/agents.zsh` | what AI coding agents leave behind: worktrees, temp folders, plugin downloads |
