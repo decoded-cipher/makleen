@@ -91,6 +91,7 @@ detect_project_roots() {
 
 collect_projects() {
   local root d proj rel kb t x age hint
+  local -a parts
   typeset -A p_kb p_paths p_age p_kinds p_hints p_root
   (( $#PROJECT_ROOTS )) || detect_project_roots
   (( $#PROJECT_ROOTS )) || { skip projects "no project folders found; set PROJECT_ROOTS in $CONFIG_FILE"; return }
@@ -107,11 +108,14 @@ collect_projects() {
       [[ -e $proj/.git && -n $(git -C $proj ls-files -- $rel 2>/dev/null | head -n1) ]] && continue
       last_activity $proj; t=$REPLY
       x=$(zstat +mtime $d); (( x > t )) && t=$x  # a fresh install or build also counts as use
-      kb=$(kb_of $d)
+      parts=($d)
+      [[ ${d:t} == .terraform ]] && parts=($d/(providers|modules|plugins)(N/))
+      (( $#parts )) || continue
+      kb=$(kb_of $parts)
       age=$(( (EPOCHSECONDS - t) / 86400 ))
       if (( age < INACTIVE_DAYS )); then (( ACTIVE_KB += kb )); continue; fi
       p_kb[$proj]=$(( ${p_kb[$proj]:-0} + kb ))
-      p_paths[$proj]+=$d$'\n'
+      p_paths[$proj]+=${(F)parts}$'\n'
       p_age[$proj]=$age
       p_root[$proj]=$root
       p_kinds[$proj]+="$rel, "
