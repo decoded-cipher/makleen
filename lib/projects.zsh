@@ -92,7 +92,7 @@ detect_project_roots() {
 collect_projects() {
   local root d proj rel kb t x age hint
   local -a parts
-  typeset -A p_kb p_paths p_age p_kinds p_hints p_root
+  typeset -A p_kb p_paths p_age p_kinds p_hints p_root a_dirs a_root
   (( $#PROJECT_ROOTS )) || detect_project_roots
   (( $#PROJECT_ROOTS )) || { skip projects "no project folders found; set PROJECT_ROOTS in $CONFIG_FILE"; return }
   for root in $PROJECT_ROOTS; do
@@ -113,7 +113,11 @@ collect_projects() {
       (( $#parts )) || continue
       kb=$(kb_of $parts)
       age=$(( (EPOCHSECONDS - t) / 86400 ))
-      if (( age < INACTIVE_DAYS )); then (( ACTIVE_KB += kb )); continue; fi
+      if (( age < INACTIVE_DAYS )); then
+        (( ACTIVE_KB += kb ))
+        a_dirs[$proj]+=$d$'\n' a_root[$proj]=$root
+        continue
+      fi
       p_kb[$proj]=$(( ${p_kb[$proj]:-0} + kb ))
       p_paths[$proj]+=${(F)parts}$'\n'
       p_age[$proj]=$age
@@ -130,6 +134,93 @@ collect_projects() {
     add_item projects $label ${p_kb[$proj]} rm "${p_paths[$proj]%$'\n'}" \
       "idle ${p_age[$proj]}d · restore: ${p_hints[$proj]%, } · ${p_kinds[$proj]%, }"
   done
+  for proj in ${(k)a_dirs}; do
+    progress "Looking for stale builds in ${proj/#$HOME/$TILDE}…"
+    active_builds $proj ${a_root[$proj]} ${(f)a_dirs[$proj]}
+  done
+}
+
+# Build folders of projects in use: what cargo would rebuild anyway is preselected, whole builds are optional.
+active_builds() {  # project root dir...
+  local proj=$1 label=${1#$2/} d p kb guard=@build:$1
+  local -a targets out release tf
+  shift 2
+  [[ $label == $proj ]] && label=${proj:t}
+  for d in "$@"; do
+    case ${d:t} in
+      target)     [[ -f ${d:h}/Cargo.toml ]] && targets+=($d) ;;
+      build|.cxx) out+=($d) ;;
+      .terraform) tf+=($d/(providers|modules|plugins)(N/)) ;;
+    esac
+  done
+  for d in $targets; do
+    for p in $d/{*/,*/*/}.fingerprint(N/:h); do
+      if [[ ${p:t} == debug ]]; then out+=($p); else release+=($p); fi
+    done
+  done
+  if (( $#targets )); then
+    rust_stale $targets
+    kb=$(kb_of $reply)
+    if (( kb >= 10240 )); then
+      add_item projects "$label: stale Rust build files" $kb cmd "clean_rust_stale ${(j: :)${(@q)targets}}" \
+        "$REPLY unit(s) whose sources changed since they were built, incremental caches unused 7d · cargo rebuilds them anyway" "" $guard
+      (( ACTIVE_KB -= kb ))
+    fi
+  fi
+  kb=$(kb_of $out)
+  (( kb >= 102400 )) && add_item projects "$label: build output" $kb rm "${(F)out}" \
+    "the next build starts from scratch; release builds stay · ${(j:, :)${(@)out#$proj/}}" optional $guard
+  kb=$(kb_of $release)
+  (( kb >= 102400 )) && add_item projects "$label: Rust release builds" $kb rm "${(F)release}" \
+    "slow to build again, cross-compiled ones most · ${(j:, :)${(@)release#$proj/}}" optional $guard
+  kb=$(kb_of $tf)
+  (( kb >= 102400 )) && add_item projects "$label: Terraform providers" $kb rm "${(F)tf}" \
+    "terraform init downloads them again; state and the selected workspace stay" optional $guard
+}
+
+# Cargo units whose own sources changed after they were built, and incremental caches unused for 7 days.
+rust_stale() {  # target dir... -> reply: their files, REPLY: unit count
+  local t prof f line s n=0
+  local -a out built x newest
+  local -A dead
+  for t in "$@"; do
+    for prof in $t/{*/,*/*/}.fingerprint(N/:h); do
+      dead=()
+      for f in $prof/deps/*-[0-9a-f](#c16).d(N); do
+        zstat -A built +mtime -- $f 2>/dev/null && (( EPOCHSECONDS - built[1] >= 21600 )) || continue
+        IFS= read -r line < $f || continue
+        line=${${line#*: }//\\ /$'\1'}
+        for s in ${=line}; do
+          s=${s//$'\1'/ }
+          [[ $s == /* ]] || s=${t:h}/$s
+          [[ $s == */.cargo/(registry|git)/* || $s == */.rustup/* ]] && continue
+          zstat -A x +mtime -- $s 2>/dev/null && (( x[1] <= built[1] )) && continue
+          dead[${${f:t:r}##*-}]=1
+          break
+        done
+      done
+      if (( $#dead )); then
+        (( n += $#dead ))
+        for f in $prof/deps/*(N) $prof/.fingerprint/*(N); do
+          s=${${f:t}%%.*}
+          [[ -n ${dead[${s##*-}]} ]] && out+=($f)
+        done
+      fi
+      for f in $prof/incremental/*(N/); do
+        newest=($f/*(Nom[1]))
+        zstat -A x +mtime -- ${newest[1]:-$f} 2>/dev/null && (( EPOCHSECONDS - x[1] >= 7 * 86400 )) && out+=($f)
+      done
+    done
+  done
+  reply=($out) REPLY=$n
+}
+
+clean_rust_stale() {  # target dir...
+  local p n
+  rust_stale "$@"
+  n=$REPLY
+  for p in $reply; do safe_path $p && rm -rf -- $p; done
+  print -r -- "removed $n stale unit(s) and ${#${(@M)reply:#*/incremental/*}} idle incremental cache(s)"
 }
 
 build_folders() {  # dir -> reply: build folders inside it that git doesn't track

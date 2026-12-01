@@ -6,7 +6,7 @@ CATEGORY_NAME=(
   leftovers "Leftovers from uninstalled apps"
   caches    "Tool caches"
   agents    "AI agent leftovers"
-  projects  "Build folders in idle projects"
+  projects  "Project build folders"
   extras    "Optional extras"
 )
 CATEGORY_HINT=(
@@ -29,6 +29,7 @@ TILDE="~"  # replacement text for showing $HOME as ~
 #   flag:  "" (selected by default) | review (owner unconfirmed) | optional (extra not in EXTRAS)
 #   guard: process pattern; the item can't be selected while a matching process runs
 #          @fda: needs Full Disk Access · @busy:DIR: a process or live agent works in DIR
+#          @build:DIR: cargo, rustc or terraform works in DIR
 #   id:    category/label-slug
 typeset -a I_CAT I_LABEL I_KB I_KIND I_TARGET I_NOTE I_FLAG I_GUARD I_SIZE I_ID
 typeset -a PICK LOCK ROWS SKIPPED UNUSED_APPS
@@ -57,7 +58,7 @@ running() { local procs=$(ps -axo command=); [[ $procs == *"$1"* ]] }  # pgrep -
 inside()  { local d; for d in "${@:2}"; do [[ $1 == $d/* ]] && return 0; done; return 1 }  # path dir...
 has_fda() { ls $HOME/Library/Mail >/dev/null 2>&1 }  # Full Disk Access for this terminal
 norm()    { REPLY=${(L)1}; REPLY=${REPLY//[^a-z0-9]/} }
-kb_of()   { (( $# )) || { print 0; return }; du -skx -- "$@" 2>/dev/null | awk '{ s += $1 } END { print s + 0 }' }
+kb_of()   { (( $# )) || { print 0; return }; print -rN -- "$@" | xargs -0 du -skx -- 2>/dev/null | awk '{ s += $1 } END { print s + 0 }' }
 human() {
   local k=${1:-0}
   if (( k >= 1048576 )); then printf '%.1f GB' $(( k / 1048576.0 ))
@@ -128,9 +129,11 @@ busy_in() {  # dir [command pattern] -> REPLY what works in it
   return 1
 }
 
+BUILD_TOOLS='(cargo|rustc|clippy-driver|cargo-*|build-script-*|terraform|terraform-provi*|tofu|terragrunt)'
 guard_busy() {  # guard -> REPLY what uses it
   case $1 in
     @busy:*)  busy_in ${1#@busy:} ;;
+    @build:*) busy_in ${1#@build:} $BUILD_TOOLS ;;
     *)        return 1 ;;
   esac
 }

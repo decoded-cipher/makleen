@@ -106,7 +106,7 @@ Findings are grouped into five sections. Each section is cleaned differently.
 | Leftovers from uninstalled apps | moves them to the [quarantine](#quarantine), so you can restore them | items whose app is confirmed gone |
 | Tool caches | deletes them; they rebuild on their own | all |
 | AI agent leftovers | deletes them; worktrees are removed with git and keep their branch | all except worktrees outside the agents' folders or holding ignored files, and temp folders with unsaved git work |
-| Build folders in idle projects | deletes them; reinstall or rebuild to get them back | all |
+| Project build folders | deletes them; reinstall or rebuild to get them back | idle projects, and stale Rust builds of active ones |
 | Optional extras | deletes them | only the ones listed in `EXTRAS` |
 
 ### Leftovers from uninstalled apps
@@ -184,7 +184,7 @@ transcripts, sessions, memories, rewind checkpoints, plugins and settings are ne
 | Agent worktrees | git worktrees in `.claude/worktrees/` inside a repo, a Claude Code temp folder, `~/.codex/worktrees`, `~/.cursor/worktrees` or `~/conductor/workspaces` | nothing is uncommitted or untracked, HEAD is on a branch or already contained in one, and git hasn't touched it for `AGENT_IDLE_DAYS` (3 by default) |
 | Other worktrees | the same, anywhere else, such as `.worktrees/` or a loop runner's folder | the same; they start unticked as **check first**, since you may have made them |
 | Worktrees holding ignored files | any of the above with git-ignored files other than build output, such as `.env`, a database or Terraform state | the same; they start unticked as **check first**, since `git worktree remove` deletes ignored files and the note names them |
-| Build folders in agent worktrees | `node_modules`, `target` and the other [build folders](#build-folders-in-idle-projects) of an idle agent worktree that holds uncommitted work | the worktree is idle; the work itself stays |
+| Build folders in agent worktrees | `node_modules`, `target` and the other [build folders](#project-build-folders) of an idle agent worktree that holds uncommitted work | the worktree is idle; the work itself stays |
 | Stale git worktree entries | records in a repo's `.git/worktrees` whose folder is already gone | every missing worktree of that repo was in an agent or temp folder, so one on a drive that isn't plugged in keeps its record |
 | Claude Code temp files of ended sessions | scratchpads, task output and pasted images in `/private/tmp/claude-<uid>` | Claude Code's list of open sessions doesn't include it, and it has been idle for `AGENT_IDLE_DAYS`; when a repo or worktree in it has uncommitted changes or unpushed commits, it starts unticked as **check first** |
 | Unfinished plugin downloads | `~/.codex/.tmp/plugins-clone-*` and `~/.claude/plugins/cache/temp_git_*`, left by interrupted plugin updates | idle for `AGENT_IDLE_DAYS` |
@@ -200,7 +200,7 @@ and counted in a note. Worktrees are looked for in the repos under `PROJECT_ROOT
 folders, and build folders inside a listed worktree aren't listed again under projects. A `NEVER_TOUCH`
 pattern such as `'*claude*'` hides Claude Code's items.
 
-### Build folders in idle projects
+### Project build folders
 
 makleen looks for projects in `PROJECT_ROOTS`. When that is empty, it uses every folder in your home
 folder that contains at least two git repositories within three levels. Desktop, Documents and Downloads
@@ -232,6 +232,18 @@ A project is idle when the newest of these is older than `INACTIVE_DAYS` (60 by 
 - for folders without git history, the newest file within three levels
 
 Each idle project is one line in the checklist, covering all of its build folders.
+
+**Projects in use** keep their build folders, except what is stale:
+
+| Item | What it removes | Selected |
+|---|---|---|
+| Stale Rust build files | Cargo build units whose own sources changed after they were built more than 6 hours ago, which cargo rebuilds or never uses again, and incremental caches unused for 7 days | yes |
+| Build output | Cargo `debug` builds (including cross-compiled ones) and Gradle `build` and `.cxx` folders; the next build starts from scratch | no |
+| Rust release builds | every other Cargo profile, such as `release` and cross-compiled release builds | no |
+| Terraform providers | `.terraform/providers` and `modules`; `terraform init` downloads them again | no |
+
+These can't be selected while cargo, rustc or terraform works in the project, and the unticked ones
+are listed only from 100 MB.
 
 ### Optional extras
 
@@ -272,7 +284,8 @@ What makleen never does:
 - **Delete without asking.** Nothing happens until you confirm the plan, unless you pass `--yes`.
 - **Clean anything in use.** Items that belong to a running app, such as a browser, an editor, the iOS
   Simulator or an Android emulator, can't be selected. Neither can worktrees and temp folders a process
-  or a live Claude Code session works in. makleen checks again right before cleaning each item.
+  or a live Claude Code session works in, or builds cargo or terraform works on. makleen checks again
+  right before cleaning each item.
 
 What cleaning costs:
 
@@ -478,7 +491,7 @@ offer a GUI. For those, use one of the tools above.
 | `lib/leftovers.zsh` | detecting data of uninstalled apps |
 | `lib/caches.zsh` | the `cache` and `editor` catalog entries, and caches that need more than a path: JetBrains, installed apps, Homebrew, Docker |
 | `lib/agents.zsh` | what AI coding agents leave behind: worktrees, temp folders, plugin downloads |
-| `lib/projects.zsh` | idle projects and their build folders |
+| `lib/projects.zsh` | idle projects and their build folders, stale Rust builds of active ones |
 | `lib/extras.zsh` | optional extras |
 | `lib/scan.zsh` | running the scanners and the default selection |
 | `lib/report.zsh` | the `makleen scan` report and its JSON form |
