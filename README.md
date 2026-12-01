@@ -3,11 +3,12 @@
 Find what is eating disk space on a developer's Mac, pick what to clean, and reclaim it safely.
 
 makleen scans your Mac for space it can reclaim: data left behind by apps you uninstalled, tool caches,
-what AI coding agents leave behind, build folders in projects you haven't touched in a while, and a few large optional items. It shows
+what AI coding agents leave behind, build folders of idle projects and stale builds of active ones,
+space held by virtual machines, and a few large optional items. It shows
 everything in a checklist, you tick what should go, and it cleans only that. Or ask an AI agent such as
 Claude Code or Codex to do it through the bundled [skill](#use-it-from-an-ai-agent).
 
-It is about 65 KB of zsh with nothing to install or compile, so you can read every line before it runs.
+It is about 85 KB of zsh with nothing to install or compile, so you can read every line before it runs.
 
 ```
  makleen  ██████████████░░░░░░  316.9 GB used · 124.8 GB free
@@ -468,7 +469,7 @@ Sizes are download sizes; sizes and prices were checked in October 2026.
 
 | Tool | What it is | Size | Price | Focus |
 |---|---|---|---|---|
-| makleen | zsh script | 65 KB | free, MIT | dev caches, idle projects' build folders, leftovers of deleted apps |
+| makleen | zsh script | 85 KB | free, MIT | dev caches, build folders, agent worktrees, VM disks, leftovers of deleted apps |
 | [CleanMyMac](https://cleanmymac.com) | app, plus a CLI preview | 346 MB | about $40 a year | general cleanup, uninstaller, malware scan; the CLI adds dev caches and old build folders |
 | [Mole](https://github.com/tw93/Mole) | CLI, shell and Go | about 8 MB | free, GPL-3.0 | caches, build folders, uninstaller, disk map, system tweaks |
 | [Pearcleaner](https://github.com/alienator88/Pearcleaner) | app | 11 MB | free, source-available | uninstaller with an orphaned-file search |

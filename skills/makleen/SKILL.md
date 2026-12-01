@@ -1,6 +1,6 @@
 ---
 name: makleen
-description: Find and reclaim disk space on a Mac with makleen, a zsh cleaner for developer machines. Use when the user's Mac is low on disk space or they ask what is using storage, or want to clean caches (npm, Docker, Xcode, Gradle, Homebrew, browsers, editors), node_modules and build folders of old projects, data left behind by uninstalled apps, worktrees and temp files of AI coding agents, simulators, emulators or old Node versions. Also use to list, restore or purge makleen's quarantine. macOS only.
+description: Find and reclaim disk space on a Mac with makleen, a zsh cleaner for developer machines. Use when the user's Mac is low on disk space or they ask what is using storage, or want to clean caches (npm, Docker, Xcode, Gradle, Homebrew, browsers, editors), node_modules and build folders of old projects, stale Rust builds, data left behind by uninstalled apps, worktrees and temp files of AI coding agents, VM disks and unused VMs, simulators, emulators or old Node versions. Also use to list, restore or purge makleen's quarantine. macOS only.
 ---
 
 # makleen
