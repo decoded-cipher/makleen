@@ -14,7 +14,7 @@ clean is logged. Work through makleen instead of deleting files yourself: it hol
 
 Run `command -v makleen`. If it prints nothing, makleen isn't installed: tell the user it installs with
 `brew install decoded-cipher/tap/makleen`, and install it only if they say so. This skill needs makleen
-0.4.0 or later (`makleen --version`); if it's older, suggest `brew upgrade makleen`.
+0.5.0 or later (`makleen --version`); if it's older, suggest `brew upgrade makleen`.
 
 Always pass `--dry-run` or `--yes` to `makleen clean`, and never run plain `makleen`: they wait for
 keys in a checklist or a prompt you can't answer.
@@ -23,7 +23,7 @@ keys in a checklist or a prompt you can't answer.
 
 1. **Scan.** `makleen scan --json`. It changes nothing and takes up to a few minutes, so allow a long
    timeout. Add categories to scan less: `makleen scan caches projects --json`. Categories are
-   `leftovers`, `caches`, `agents`, `projects` and `extras`.
+   `leftovers`, `caches`, `agents`, `projects`, `vms` and `extras`.
 2. **Explain.** Summarise for the user: free space, the total per category, and the largest items with what
    cleaning each one does. Group by what happens: quarantined and restorable, deleted and rebuilt
    on its own, deleted until reinstalled. Mention items that are `locked` and why. Quarantined leftovers
@@ -56,7 +56,7 @@ keys in a checklist or a prompt you can't answer.
 
 ```json
 {
-  "version": "0.3.0",
+  "version": "0.5.0",
   "disk": {"used_kb": 224100648, "free_kb": 239062052},
   "full_disk_access": false,
   "items": [

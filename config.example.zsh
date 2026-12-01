@@ -1,7 +1,7 @@
 # makleen config: copy to ~/.config/makleen/config.zsh and edit.
 # Plain zsh, sourced by the script.
 
-# Projects with no commit, checkout or build in this many days are "idle".
+# Projects with no commit, checkout or build in this many days are "idle"; so are stopped Lima VMs.
 INACTIVE_DAYS=60
 
 # Where to look for projects. Leave empty to auto-detect: any folder in ~ with several git repos

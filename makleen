@@ -10,7 +10,7 @@
 #   makleen purge [--older-than N | --all]
 #   makleen schedule install|remove  weekly report notification (launchd), never deletes
 #
-# Categories: leftovers caches agents projects extras
+# Categories: leftovers caches agents projects vms extras
 #
 # Options:
 #   --only TEXT   preselect only items whose name or path contains TEXT
@@ -60,7 +60,7 @@ QUARANTINE_DAYS=14
 [[ -r $CONFIG_FILE ]] && source $CONFIG_FILE
 
 # The parts live in lib/ next to the real file; ${0:A} resolves symlinks such as ~/.local/bin/makleen.
-for part in common leftovers caches agents projects extras scan report checklist clean quarantine schedule; do
+for part in common leftovers caches agents projects vms extras scan report checklist clean quarantine schedule; do
   source ${SCRIPT:h}/lib/$part.zsh || { print -ru2 -- "makleen: missing ${SCRIPT:h}/lib/$part.zsh"; exit 1 }
 done
 unset part

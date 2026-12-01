@@ -99,7 +99,7 @@ item with an ID, and `makleen clean --id ID,...` picks exactly those items.
 
 ## What it finds
 
-Findings are grouped into five sections. Each section is cleaned differently.
+Findings are grouped into six sections. Each section is cleaned differently.
 
 | Section | Cleaning does | Selected by default |
 |---|---|---|
@@ -107,6 +107,7 @@ Findings are grouped into five sections. Each section is cleaned differently.
 | Tool caches | deletes them; they rebuild on their own | all |
 | AI agent leftovers | deletes them; worktrees are removed with git and keep their branch | all except worktrees outside the agents' folders or holding ignored files, and temp folders with unsaved git work |
 | Project build folders | deletes them; reinstall or rebuild to get them back | idle projects, and stale Rust builds of active ones |
+| Virtual machines | trims VM disks, deletes snapshots, unused images and, if you tick them, unused VMs | all except unused VMs |
 | Optional extras | deletes them | only the ones listed in `EXTRAS` |
 
 ### Leftovers from uninstalled apps
@@ -125,6 +126,10 @@ Folders are grouped per app, and apps with less than 1 MB of leftovers are folde
 
 macOS won't let other apps move folders in `~/Library/Containers` unless your terminal has Full Disk
 Access. Without it, leftovers there are listed separately as *(app container)* and can't be selected.
+
+VM tools keep their machines in your home folder. When the tool is gone, these are listed as
+**check first**: `~/.lima`, `~/.colima`, `~/.orbstack`, `~/.vagrant.d`, `~/.minikube`, `~/.tart`,
+`~/.local/share/containers/podman`, `~/VirtualBox VMs`, `~/Parallels` and `~/Virtual Machines.localized`.
 
 Each leftover is either confirmed or marked **check first**:
 
@@ -149,6 +154,7 @@ on your Mac, and whose tool is installed where that matters, show up.
 | Browsers | Chrome, Brave, Edge and Firefox caches only; history, logins and settings stay |
 | Editors | VS Code, Cursor, VSCodium and Windsurf caches and superseded extension versions; JetBrains caches of old IDE versions, keeping the newest of each IDE |
 | Apps | caches of installed apps in `~/Library/Caches` over 50 MB |
+| Virtual machines | Lima, Colima, minikube and Tart image downloads |
 | AI agents | Chrome DevTools MCP browser cache; its profile and sign-ins stay |
 | Others | Homebrew old versions and downloads, Docker build cache, Arduino download staging |
 
@@ -247,6 +253,18 @@ while a process works inside it, such as an editor, a terminal or a dev server.
 These can't be selected while cargo, rustc or terraform works in the project, and the unticked ones
 are listed only from 100 MB.
 
+### Virtual machines
+
+| Item | What it does | Selected |
+|---|---|---|
+| Lima VM space it already freed | trims a running Lima VM's disk (`fstrim` inside the VM), so macOS gets back blocks the VM freed; nothing inside changes; listed from 1 GB | yes; locked while a `limactl shell` command runs in that VM |
+| Lima VMs unused for `INACTIVE_DAYS` | deletes a stopped VM with `limactl delete`, and everything inside it | no |
+| Android emulator Quick Boot snapshots | deletes each emulator's `default_boot` snapshot; the next launch is a cold boot and saves a new one; snapshots you named stay | yes; locked while an emulator runs |
+| Android system images no emulator uses | images in the SDK's `system-images` that no emulator's `config.ini` points at | yes; locked while an emulator runs |
+
+VM image downloads are [tool caches](#tool-caches), and the folders of VM tools you uninstalled are
+[leftovers](#leftovers-from-uninstalled-apps).
+
 ### Optional extras
 
 | ID | What it removes | Notes |
@@ -286,8 +304,8 @@ What makleen never does:
 - **Delete without asking.** Nothing happens until you confirm the plan, unless you pass `--yes`.
 - **Clean anything in use.** Items that belong to a running app, such as a browser, an editor, the iOS
   Simulator or an Android emulator, can't be selected. Neither can idle projects, worktrees and temp
-  folders a process or a live Claude Code session works in, or builds cargo or terraform works on.
-  makleen checks again right before cleaning each item.
+  folders a process or a live Claude Code session works in, builds cargo or terraform works on, or a
+  Lima VM a command runs in. makleen checks again right before cleaning each item.
 
 What cleaning costs:
 
@@ -336,7 +354,7 @@ makleen schedule install|remove  set up or remove the weekly report
 makleen help | --version
 ```
 
-Categories are `leftovers`, `caches`, `agents`, `projects` and `extras`. Plain `makleen` without a terminal, for
+Categories are `leftovers`, `caches`, `agents`, `projects`, `vms` and `extras`. Plain `makleen` without a terminal, for
 example in a pipe, prints the report instead of opening the checklist, and `--dry-run` without a terminal
 shows the plan for the preselected items.
 
@@ -347,7 +365,7 @@ shows the plan for the preselected items.
 | `--id ID,...` | clean only the items with these IDs, from `scan --json`, without the checklist; scans only their categories |
 | `--json` | `scan`: print every item as JSON |
 | `--yes` | skip the checklist and the confirmation, and clean the preselected items |
-| `--days N` | count projects as idle after `N` days |
+| `--days N` | count projects as idle, and Lima VMs as unused, after `N` days |
 | `--all` | `scan`: list every item instead of the largest ten per section; `purge`: delete every batch |
 | `--older-than N` | `purge`: delete batches older than `N` days |
 
@@ -422,7 +440,7 @@ zsh.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `INACTIVE_DAYS` | `60` | days without use before a project counts as idle |
+| `INACTIVE_DAYS` | `60` | days without use before a project counts as idle and a stopped Lima VM as unused |
 | `PROJECT_ROOTS` | auto-detected | folders to search for projects |
 | `PROTECT` | none | globs of projects, or folders of projects, whose build folders are never touched |
 | `EXTRAS` | none | extras that start ticked, by ID |
@@ -479,6 +497,10 @@ offer a GUI. For those, use one of the tools above.
 - System-wide leftovers outside your home folder, such as files in `/etc` or `/Library` left by an
   uninstaller, are out of scope because makleen never uses `sudo`.
 - Docker's build cache and unused images are measured only while Docker is running.
+- Lima disk space to trim is estimated from what the VM's disk takes on the Mac minus what its file
+  systems use, so the real gain can be somewhat smaller. Only running VMs are measured.
+- The Colima, minikube and Tart catalog lines, and VM folders of tools other than Lima, were checked
+  against test folders, not real installs.
 - Catalog lines for tools that weren't on the test Mac (Cargo, Maven, Conda, Composer, Dart and others)
   were checked against test folders, not real installs of those tools.
 
@@ -494,6 +516,7 @@ offer a GUI. For those, use one of the tools above.
 | `lib/caches.zsh` | the `cache` and `editor` catalog entries, and caches that need more than a path: JetBrains, installed apps, Homebrew, Docker |
 | `lib/agents.zsh` | what AI coding agents leave behind: worktrees, temp folders, plugin downloads |
 | `lib/projects.zsh` | idle projects and their build folders, stale Rust builds of active ones |
+| `lib/vms.zsh` | Lima VM disks and unused VMs, Android emulator snapshots and system images |
 | `lib/extras.zsh` | optional extras |
 | `lib/scan.zsh` | running the scanners and the default selection |
 | `lib/report.zsh` | the `makleen scan` report and its JSON form |

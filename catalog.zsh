@@ -62,6 +62,12 @@ cache "Simulator caches"             ~/Library/Developer/CoreSimulator/Caches
 cache "Swift Package Manager cache"  ~/Library/Caches/org.swift.swiftpm
 cache "Android build caches"         ~/.android/build-cache ~/.android/cache
 
+# ---- Virtual machines ----
+cache "Lima VM image downloads"      ~/Library/Caches/lima              while="limactl start" note="downloaded again when you create a VM"
+cache "Colima VM image downloads"    ~/Library/Caches/colima            while="colima start" note="downloaded again when you create a VM"
+cache "minikube downloads"           ~/.minikube/cache                  while="minikube start" note="downloaded again when you start a cluster"
+cache "Tart image cache"             ~/.tart/cache                      note="pulled again when you clone a VM from it"
+
 # ---- Hardware ----
 cache "Arduino download staging"     ~/Library/Arduino15/staging
 

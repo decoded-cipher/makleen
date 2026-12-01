@@ -1,12 +1,13 @@
 # makleen: categories, the item table and shared helpers. Sourced by the makleen entry script.
 
-ALL_CATEGORIES=(leftovers caches agents projects extras)
+ALL_CATEGORIES=(leftovers caches agents projects vms extras)
 typeset -A CATEGORY_NAME CATEGORY_HINT
 CATEGORY_NAME=(
   leftovers "Leftovers from uninstalled apps"
   caches    "Tool caches"
   agents    "AI agent leftovers"
   projects  "Project build folders"
+  vms       "Virtual machines"
   extras    "Optional extras"
 )
 CATEGORY_HINT=(
@@ -14,6 +15,7 @@ CATEGORY_HINT=(
   caches    "deleted, rebuild themselves"
   agents    "deleted, chat history stays"
   projects  "deleted, reinstall/rebuild to restore"
+  vms       "trimmed, or deleted when unused"
   extras    "deleted, large optional items"
 )
 
@@ -29,7 +31,7 @@ TILDE="~"  # replacement text for showing $HOME as ~
 #   flag:  "" (selected by default) | review (owner unconfirmed) | optional (extra not in EXTRAS)
 #   guard: process pattern; the item can't be selected while a matching process runs
 #          @fda: needs Full Disk Access · @busy:DIR: a process or live agent works in DIR
-#          @build:DIR: cargo, rustc or terraform works in DIR
+#          @build:DIR: cargo, rustc or terraform works in DIR · @lima:VM: a command runs in that Lima VM
 #   id:    category/label-slug
 typeset -a I_CAT I_LABEL I_KB I_KIND I_TARGET I_NOTE I_FLAG I_GUARD I_SIZE I_ID
 typeset -a PICK LOCK ROWS SKIPPED UNUSED_APPS
@@ -134,6 +136,7 @@ guard_busy() {  # guard -> REPLY what uses it
   case $1 in
     @busy:*)  busy_in ${1#@busy:} ;;
     @build:*) busy_in ${1#@build:} $BUILD_TOOLS ;;
+    @lima:*)  lima_busy ${1#@lima:} ;;
     *)        return 1 ;;
   esac
 }

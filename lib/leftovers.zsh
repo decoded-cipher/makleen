@@ -27,6 +27,20 @@ LEFTOVER_PRIMARY=("Application Support" "Application Support/Caches" Caches Cont
 # Small per-bundle-id files; only reported when macOS remembers the id as an app that is now gone.
 LEFTOVER_SATELLITE=(Preferences "Saved Application State" HTTPStorages WebKit "Application Scripts" Cookies)
 
+# Folders VM tools keep in the home folder: name, command, app, folder.
+VM_HOMES=(
+  Lima                limactl     ''                  .lima
+  Colima              colima      ''                  .colima
+  OrbStack            orbctl      OrbStack            .orbstack
+  Vagrant             vagrant     ''                  .vagrant.d
+  minikube            minikube    ''                  .minikube
+  Tart                tart        ''                  .tart
+  Podman              podman      'Podman Desktop'    .local/share/containers/podman
+  VirtualBox          VBoxManage  VirtualBox          'VirtualBox VMs'
+  'Parallels Desktop' prlctl      'Parallels Desktop' Parallels
+  'VMware Fusion'     ''          'VMware Fusion'     'Virtual Machines.localized'
+)
+
 typeset -A APP_IDS APP_PATH_BY_ID APP_TOKENS APP_TEAMS LS_IDS LS_NAMES LS_LIVE
 typeset -a APP_PATHS VENDORS
 
@@ -222,4 +236,21 @@ collect_leftovers() {
     "${(F)tiny_rpaths}" "${(j:, :)${(@oi)tiny_rnames}}" review
   (( $#tiny_cnames )) && add_item leftovers "Small leftovers in app containers (${#tiny_cnames})" $tiny_ckb quarantine \
     "${(F)tiny_cpaths}" "$need_fda · ${(j:, :)${(@oi)tiny_cnames}}" "" @fda
+  vm_leftovers
+}
+
+vm_leftovers() {
+  local i d cmd app kb
+  local -a paths
+  for (( i = 1; i <= $#VM_HOMES; i += 4 )); do
+    cmd=$VM_HOMES[i+1] app=$VM_HOMES[i+2] d=$HOME/$VM_HOMES[i+3]
+    [[ -d $d ]] && ! untouchable $d || continue
+    [[ -n $cmd ]] && { has $cmd || [[ -x /opt/homebrew/bin/$cmd || -x /usr/local/bin/$cmd ]] } && continue
+    [[ -n $app && ( -d /Applications/$app.app || -d $HOME/Applications/$app.app ) ]] && continue
+    paths=($d/*(D))
+    kb=$(kb_of $paths)
+    (( kb >= 1024 )) || continue
+    add_item leftovers "$VM_HOMES[i] VMs and settings" $kb quarantine "${(F)paths}" \
+      "$VM_HOMES[i] isn't installed · ~/$VM_HOMES[i+3]" review
+  done
 }
